@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  canonicalFor,
   SITE_URL,
   SITE_NAME,
   buildTitle,
@@ -177,5 +178,17 @@ describe('breadcrumbJsonLd', () => {
     expect(items[0].position).toBe(1)
     expect(items[1].position).toBe(2)
     expect(items[1].name).toBe('近況')
+  })
+})
+
+describe('canonicalFor', () => {
+  it('通常ページでは canonical URL をそのまま返す', () => {
+    expect(canonicalFor('https://www.tohyamago.org/purpose')).toBe(
+      'https://www.tohyamago.org/purpose',
+    )
+  })
+
+  it('noindex のページ (404 など) では canonical を出さない', () => {
+    expect(canonicalFor('https://www.tohyamago.org/404', true)).toBeUndefined()
   })
 })
