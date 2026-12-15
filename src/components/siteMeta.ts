@@ -88,6 +88,21 @@ export function canonicalPath(pathname: string): string {
 }
 
 /**
+ * canonical / og:url に出す URL を決める。noindex のページ (404 など) では出さない。
+ *
+ * 背景: 404 ページは存在しない任意の URL に対して返されるため、`/404` を指す
+ * canonical を出すと Googlebot が `/404` を独立した URL として発見・クロールし、
+ * Search Console の「noindex タグによって除外されました」に計上される。
+ * noindex と canonical の併用は矛盾するシグナルでもあるため、noindex 時は省く。
+ */
+export function canonicalFor(
+  canonicalURL: string,
+  noindex = false,
+): string | undefined {
+  return noindex ? undefined : canonicalURL
+}
+
+/**
  * description を検索スニペット向けに 1 行へ均し、最大長で切り詰める。
  * 改行・連続空白を 1 つにまとめ、超過時は末尾を「…」で省略する。
  */

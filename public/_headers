@@ -4,3 +4,9 @@
 /
   X-Frame-Options: sameorigin
   X-Content-Type-Options: nosniff
+# PDF.js Express ビューワーの内部 UI (postbuild で dist/ui へコピー)。定款ページの
+# iframe 用で単体では意味をなさないため、検索結果に出ないよう noindex を付ける。
+# (robots.txt で Disallow すると /articles のレンダリングに必要な取得まで妨げるため、
+# クロールは許可したままヘッダーで索引だけを止める)
+/ui/*
+  X-Robots-Tag: noindex
