@@ -113,7 +113,8 @@ tohyamago/
 │   ├── types/                  # 型定義の補完 (例: pdfjs-express-viewer.d.ts)
 │   └── styles/global.css       # Tailwind の import・@theme トークン・body スタイル
 ├── public/
-│   ├── _headers                # Cloudflare Pages のヘッダー設定
+│   ├── _headers                # Cloudflare Pages のヘッダー設定 (PDF ビューワー UI /ui/* は noindex)
+│   ├── _redirects              # 旧 URL の恒久転送 (旧 Vue 版の /assets/articles.pdf → /articles 等)
 │   ├── robots.txt              # sitemap.xml を参照
 │   └── .well-known/
 │       └── apple-developer-merchantid-domain-association

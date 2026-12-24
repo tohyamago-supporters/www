@@ -9,6 +9,7 @@ import {
   OG_IMAGE_WIDTH,
   OG_IMAGE_HEIGHT,
   serializeJsonLd,
+  canonicalFor,
 } from '~/components/siteMeta'
 
 interface Props {
@@ -43,11 +44,13 @@ const {
   tags = [],
   structuredData = [],
 } = Astro.props
+
+const canonical = canonicalFor(canonicalURL, noindex)
 ---
 
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonicalURL} />
+{canonical && <link rel="canonical" href={canonical} />}
 <meta name="author" content={SITE_NAME} />
 {noindex ? (
   <meta name="robots" content="noindex, nofollow" />
@@ -65,7 +68,7 @@ const {
 <meta property="og:locale" content={SITE_LOCALE} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:url" content={canonicalURL} />
+{canonical && <meta property="og:url" content={canonical} />}
 <meta property="og:image" content={imageURL} />
 <meta property="og:image:secure_url" content={imageURL} />
 <meta property="og:image:type" content="image/jpeg" />
