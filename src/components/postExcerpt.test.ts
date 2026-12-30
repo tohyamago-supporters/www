@@ -30,6 +30,7 @@ describe('postExcerpt', () => {
     expect(
       postExcerpt("前![alt](./a.jpg '5月18日(土)の畑')\n![b](./b.jpg)後"),
     ).toBe('前 後')
+    expect(postExcerpt("![a](./a.jpg 'It\\'s')後")).toBe('後')
   })
 
   it('maxLength を超えたら末尾を「…」で省略する', () => {

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseFrontmatter } from '@astrojs/markdown-remark'
 import { describe, it, expect } from 'vitest'
 import { hasInlinePhotos, inlinePhotoPaths } from './postPhotos'
 
@@ -24,16 +25,11 @@ describe('本文に写真を置いた記事', () => {
   const posts = readdirSync(dir)
     .filter((file) => file.endsWith('.md'))
     .map((file) => {
-      const [, frontmatter, ...rest] = readFileSync(
-        join(dir, file),
-        'utf8',
-      ).split(/^---$/m)
-      const images = [
-        ...frontmatter.matchAll(
-          /^\s+- ['"]?(\.\/\S+?\.(?:jpe?g|png|webp))['"]?$/gim,
-        ),
-      ].map((match) => match[1])
-      return { file, body: rest.join('---'), images }
+      const { frontmatter, content } = parseFrontmatter(
+        readFileSync(join(dir, file), 'utf8'),
+      )
+      const images = (frontmatter.images ?? []) as string[]
+      return { file, body: content, images }
     })
     .filter(({ body }) => hasInlinePhotos(body))
 
