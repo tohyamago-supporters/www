@@ -1,0 +1,184 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro'
+import Container from '~/components/Container.astro'
+import SectionHeading from '~/components/SectionHeading.astro'
+import Card from '~/components/Card.astro'
+import { CONTACT_LIMITS, CONTACT_TOPICS } from '~/contact/contactMessage'
+
+const CONTACT_EMAIL = 'receive@tohyamago.org'
+const CONTACT_PHONE = '050-5236-0637'
+
+// 未設定の間は、送れないフォームを見せずにメールと電話だけを案内する
+const turnstileSiteKey = import.meta.env.TURNSTILE_SITE_KEY
+
+const labelClass = 'mb-2 block font-medium text-primary-deep'
+const fieldClass =
+  'w-full rounded-xl border border-primary/40 bg-surface px-4 py-3 text-body focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+const linkClass =
+  'text-accent-strong underline underline-offset-2 hover:opacity-80'
+
+// スクリプトが動かないときに入力内容が URL (GET) に残らないよう、フォームは post を明示し、
+// 送信ボタンは initContactForm の準備ができるまで無効にしておく。
+---
+
+<BaseLayout
+  title="お問い合わせ"
+  description="一般社団法人遠山郷応援会へのお問い合わせ。活動への参加、寄付・入会、成果品、取材などのご質問を受け付けています。"
+>
+  <Container class="py-12 md:py-16">
+    <SectionHeading as="h1" level="page" align="left" class="mb-6">
+      お問い合わせ
+    </SectionHeading>
+
+    {turnstileSiteKey && (
+      <section class="mb-16">
+        <p class="mb-8 leading-loose text-body">
+          活動への参加や寄付、成果品などについてのご質問を受け付けています。すべての項目をご入力ください。ボランティアで運営しているため、返信までお時間をいただくことがあります。
+        </p>
+        <Card class="border-t-4 border-t-accent px-6 py-8 md:px-10">
+          <form method="post" data-contact-form class="space-y-6">
+            <div>
+              <label for="contact-name" class={labelClass}>
+                お名前
+              </label>
+              <input
+                id="contact-name"
+                name="name"
+                autocomplete="name"
+                required
+                maxlength={CONTACT_LIMITS.name}
+                class={fieldClass}
+              />
+            </div>
+            <div>
+              <label for="contact-email" class={labelClass}>
+                メールアドレス
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                maxlength={CONTACT_LIMITS.email}
+                aria-describedby="contact-email-note"
+                class={fieldClass}
+              />
+              <p id="contact-email-note" class="mt-2 text-sm text-body/80">
+                このアドレスへ返信します。お間違いがないかご確認ください。
+              </p>
+            </div>
+            <div>
+              <label for="contact-topic" class={labelClass}>
+                お問い合わせの種類
+              </label>
+              <select
+                id="contact-topic"
+                name="topic"
+                required
+                class={fieldClass}
+              >
+                <option value="">選択してください</option>
+                {CONTACT_TOPICS.map((topic) => (
+                  <option value={topic}>{topic}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label for="contact-message" class={labelClass}>
+                お問い合わせ内容
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows="8"
+                required
+                maxlength={CONTACT_LIMITS.message}
+                class={fieldClass}
+              />
+            </div>
+
+            <p class="rounded-xl bg-sunlight-soft/40 px-4 py-3 text-sm leading-relaxed text-body/90">
+              ご入力いただいた個人情報は、お問い合わせへの対応と連絡の目的にのみ使用いたします。迷惑送信を防ぐため
+              Cloudflare 社の Turnstile を利用しており、IP
+              アドレスなどの情報が同社へ送信されます。
+            </p>
+
+            <div
+              class="cf-turnstile"
+              data-sitekey={turnstileSiteKey}
+              data-language="ja"
+              data-size="flexible"
+            />
+            <noscript>
+              <p>
+                フォームの送信には JavaScript
+                が必要です。下記のメールまたは電話でご連絡ください。
+              </p>
+            </noscript>
+
+            <p data-contact-status role="status" class="text-accent-strong" />
+            <button
+              type="submit"
+              disabled
+              class="rounded-full bg-accent-strong px-8 py-3 font-medium text-white transition-all hover:opacity-90 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+            >
+              送信する
+            </button>
+          </form>
+          <div data-contact-done tabindex="-1" hidden>
+            <h2 class="font-serif text-xl font-medium text-primary">
+              お問い合わせを送信しました
+            </h2>
+            <p class="mt-3 leading-loose text-body">
+              ありがとうございます。内容を確認のうえ、ご入力のメールアドレスへ返信いたします。
+            </p>
+          </div>
+        </Card>
+        <script
+          is:inline
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+          async
+          defer
+        />
+      </section>
+    )}
+
+    <section>
+      <SectionHeading as="h2" align="left" class="mb-6">
+        メール・電話でのお問い合わせ
+      </SectionHeading>
+      <dl class="divide-y divide-primary/10 rounded-3xl border border-t-4 border-primary/10 border-t-sunlight bg-surface px-6 py-2 shadow-sm">
+        <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+          <dt class="font-medium text-primary-deep">メールアドレス</dt>
+          <dd class="font-mono">
+            <a href={`mailto:${CONTACT_EMAIL}`} class={linkClass}>
+              {CONTACT_EMAIL}
+            </a>
+          </dd>
+        </div>
+        <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+          <dt class="font-medium text-primary-deep">電話番号</dt>
+          <dd class="font-mono">
+            <a
+              href={`tel:${CONTACT_PHONE.replaceAll('-', '')}`}
+              class={linkClass}
+            >
+              {CONTACT_PHONE}
+            </a>
+          </dd>
+        </div>
+        <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+          <dt class="font-medium text-primary-deep">電話受付時間</dt>
+          <dd class="text-body">10:00〜15:00（不定休）</dd>
+        </div>
+      </dl>
+    </section>
+  </Container>
+</BaseLayout>
+
+<script>
+  import { initContactForm } from '~/contact/contactFormClient'
+
+  initContactForm()
+</script>

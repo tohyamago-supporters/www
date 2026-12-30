@@ -22,6 +22,9 @@ export const BUILD_ENV_KEYS = [
   // Maps JavaScript API のブラウザキー (公開キー。HTTP リファラ制限で保護する)。
   // /access のインタラクティブ地図で使う。未設定ならキーレス埋め込みにフォールバック。
   'GOOGLE_MAPS_API_KEY',
+  // 問い合わせフォーム (/contact) の Turnstile サイトキー (公開キー)。
+  // 未設定ならフォームを出さず、メールと電話だけを案内する。
+  'TURNSTILE_SITE_KEY',
 ] as const
 
 /**
