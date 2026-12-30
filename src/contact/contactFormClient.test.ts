@@ -15,7 +15,7 @@ beforeEach(() => {
       <input name="name" value="花子" />
       <input name="cf-turnstile-response" value="token" />
       <p data-contact-status></p>
-      <button type="submit">送信</button>
+      <button type="submit" disabled>送信</button>
     </form>
     <div data-contact-done tabindex="-1" hidden>完了</div>`
   fetchMock.mockReset()
@@ -30,6 +30,10 @@ afterEach(() => {
 })
 
 describe('initContactForm', () => {
+  it('準備ができたら送信ボタンを押せるようにする', () => {
+    expect($<HTMLButtonElement>('button').disabled).toBe(false)
+  })
+
   it('成功するとフォームを隠して完了メッセージへフォーカスを移す', async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }))
     submit()

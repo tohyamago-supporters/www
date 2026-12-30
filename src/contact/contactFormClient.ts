@@ -53,4 +53,5 @@ export function initContactForm(root: ParentNode = document): void {
     status.textContent = error
     button.disabled = false
   })
+  button.disabled = false
 }
