@@ -29,7 +29,9 @@ describe('本文に写真を置いた記事', () => {
         'utf8',
       ).split(/^---$/m)
       const images = [
-        ...frontmatter.matchAll(/^\s+- (\.\/\S+\.(?:jpe?g|png|webp))$/gim),
+        ...frontmatter.matchAll(
+          /^\s+- ['"]?(\.\/\S+?\.(?:jpe?g|png|webp))['"]?$/gim,
+        ),
       ].map((match) => match[1])
       return { file, body: rest.join('---'), images }
     })
