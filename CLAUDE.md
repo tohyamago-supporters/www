@@ -13,7 +13,7 @@ Cloudflare Pages にデプロイする静的サイト。デプロイは **Cloudf
 
 単一 Worker (`tohyamago`) のまま、本番ブランチ (`main`) のビルドとプレビュー (PR / 非本番ブランチ) のビルドで **ビルド時変数を出し分ける**。Cloudflare ダッシュボードのビルド設定はトリガー単位で本番/プレビューの値を分けにくいため、**両方の値をビルド変数に登録しておき、ビルド時にブランチを見て選ぶ**方式を採る。
 
-- このサイトは Astro の静的生成で、`GA_MEASUREMENT_ID` / `PDFJS_EXPRESS_VIEWER` / `GOOGLE_MAPS_API_KEY` は **ビルド時**に `import.meta.env` 経由で HTML へ焼き込む。ランタイムに Worker スクリプトは無く (assets のみ) `[vars]` は読まれないため、これらは Cloudflare の **ビルド変数** として設定する。
+- このサイトは Astro の静的生成で、`GA_MEASUREMENT_ID` / `PDFJS_EXPRESS_VIEWER` / `GOOGLE_MAPS_API_KEY` は **ビルド時**に `import.meta.env` 経由で HTML へ焼き込む。ランタイムの `[vars]` は静的 HTML からは読めないため、これらは Cloudflare の **ビルド変数** として設定する。
   - Cloudflare には 2 系統あり混同しやすい: **ビルド時変数** = ダッシュボードの **Settings > Build > 「Build variables and secrets」**（`npm run build` の実行環境にのみ注入、ランタイム不可）／**ランタイム変数** = Settings > Variables & Secrets（＝`wrangler.toml` の `[vars]`、デプロイ後の Worker が `env.X` で読む）。本サイトが使うのは前者。
 - **設定方法**: ビルド変数に `GA_MEASUREMENT_ID_PRODUCTION` / `GA_MEASUREMENT_ID_PREVIEW`（および `PDFJS_EXPRESS_VIEWER_PRODUCTION` / `..._PREVIEW`、`GOOGLE_MAPS_API_KEY_PRODUCTION` / `..._PREVIEW`）を登録する。Cloudflare がビルド時に注入する `WORKERS_CI_BRANCH` を見て、`main` なら `_PRODUCTION`、それ以外なら `_PREVIEW` を採用し、素の名前 (`GA_MEASUREMENT_ID` 等) に解決する。**プレビューに値を出したくない変数は `_PREVIEW` を未設定にすれば、その変数は注入されない**（例: プレビューには計測タグが出ない）。
 - 解決ロジックは純粋関数 `src/buildEnv.ts`（`resolveBuildEnv`）に分離し Vitest でテストする。`astro.config.mjs` が読み込み時に `process.env` へ反映するため、`BaseLayout.astro` / `articles.astro` 側は従来どおり `import.meta.env.<NAME>` を読むだけでよい。
@@ -73,6 +73,7 @@ tohyamago/
 │   │   │   └── archive.astro    # 活動記録アーカイブ (公開年でまとめた索引 + 季節フィルタ)
 │   │   ├── articles.astro      # 定款 (PDF, fullscreen)
 │   │   ├── public_notices.astro# 公告 (URL 固定・変更禁止)
+│   │   ├── contact.astro       # お問い合わせ (フォーム + メール・電話)
 │   │   ├── notation.astro      # 特定商取引法に基づく表記
 │   │   └── 404.astro           # Not Found (noindex)
 │   ├── layouts/
@@ -103,6 +104,8 @@ tohyamago/
 │   │   ├── AccessMap.tsx / AccessMapCard.astro / accessData.ts / googleMaps.ts  # 交通案内の地図と共有データ
 │   │   ├── ComingSoon.astro    # 準備中ページの共通テンプレート
 │   │   └── PdfViewer.tsx       # PDF.js Express ラッパー (React, client:only)
+│   ├── contact/                # 問い合わせフォーム (入力検証 / 画面側の送信 / Worker 側の処理)
+│   ├── worker.ts               # Cloudflare Worker のエントリ (/api/contact のみ処理)
 │   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events)
 │   ├── buildEnv.ts             # ビルド時変数を本番/プレビューで出し分ける純粋関数 (astro.config.mjs が利用)
 │   ├── content/
@@ -139,6 +142,13 @@ tohyamago/
 - `/news/[slug].astro` は `getCollection('posts')` を新しい順に並べ `getStaticPaths` で全件生成。本文・全写真・`sourceUrl`・前後記事導線・末尾 `NewsCta`（full）・`#タグ` を表示。
 - `/news/archive.astro` は公開年で章立て（`postArchive.ts` の `groupPostsByYear`）＋季節フィルタ。季節判定は `postSeason.ts`（`getSeason`。境界は春 3/1–6/20・夏 6/21–9/15・秋 9/16–12/5・冬 12/6–翌 2 月末）。フィルタの DOM 操作は `newsArchiveFilter.ts`（`applySeasonFilter`）に分離。JS 無効時は全件表示のプログレッシブエンハンスメント。
 - トップ末尾の活動記録ダイジェストには `id="feed"` を残し、旧 `/#feed` ブックマークの着地点として後方互換を保つ（新規リンクは `/news`）。
+
+### お問い合わせ (/contact) の仕組み
+
+- フォームは `POST /api/contact` へ JSON を送り、`src/worker.ts` → `src/contact/contactHandler.ts` が Turnstile を検証して、Cloudflare Email Service（`[[send_email]]`）で当会宛てにメールを送る。**内容は保存せず、ログにも個人情報を残さない**。返信先は問い合わせた方のアドレス。
+- 入力項目と上限は `contactMessage.ts` を画面と Worker の共通定義とする。
+- `TURNSTILE_SITE_KEY` が未設定のビルドではフォームを出さず、メールと電話だけを案内する。
+- 必要な設定: ビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION`、ランタイムのシークレット `TURNSTILE_SECRET_KEY` と `CONTACT_TO`（通知先）。差出人 `CONTACT_FROM` は `wrangler.toml` の `[vars]`。Cloudflare 側では送信ドメインの登録と、通知先アドレスの確認が要る（無料プランは確認済みの宛先にのみ送れる）。
 
 ## 記事 (Content Collection)
 
@@ -219,6 +229,7 @@ note: 国指定重要無形民俗文化財。# 任意
 | `PDFJS_EXPRESS_VIEWER` | PDF.js Express ビューワーライセンスキー                                                                                            |
 | `GA_MEASUREMENT_ID`    | Google Analytics 測定 ID（例: `G-XXXXXXXXXX`）。`BaseLayout.astro` が設定時のみ gtag.js を出力                                     |
 | `GOOGLE_MAPS_API_KEY`  | Maps JavaScript API のブラウザキー。`/access` の `AccessMap.tsx` で使う。未設定なら API キー不要の埋め込み iframe にフォールバック |
+| `TURNSTILE_SITE_KEY`   | `/contact` の迷惑送信対策 (Turnstile) の公開サイトキー。未設定ならフォームを出さない                                               |
 | `PUBLIC_SITE_URL`      | canonical / OGP / 構造化データの基点 URL。未設定なら本番ドメインにフォールバック（出し分けない）                                   |
 
 - いずれも秘匿情報ではない（`GA_MEASUREMENT_ID` は公開の測定 ID、`PDFJS_EXPRESS_VIEWER` はドメイン固定のビューワーキー、`GOOGLE_MAPS_API_KEY` は HTTP リファラ制限で保護する公開のブラウザキー）ため、**シークレットではなく通常の「変数」として扱う**。`GOOGLE_MAPS_API_KEY` は Google Cloud 側で「HTTP リファラ（本番・プレビューのドメイン）」と「Maps JavaScript API」に利用を絞る。
