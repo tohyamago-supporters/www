@@ -102,6 +102,13 @@ describe('handleContact', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('長さの申告が大きすぎる本文は読み込まずに断る', async () => {
+    const request = post(body)
+    request.headers.set('Content-Length', '1000000')
+    expect((await handleContact(request, env)).status).toBe(413)
+    expect(request.bodyUsed).toBe(false)
+  })
+
   it('フォーム形式の直接送信と POST 以外を断る', async () => {
     const form = post('name=a', 'application/x-www-form-urlencoded')
     expect((await handleContact(form, env)).status).toBe(415)

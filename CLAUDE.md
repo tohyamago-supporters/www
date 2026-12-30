@@ -149,7 +149,7 @@ tohyamago/
 - Gmail へは Cloudflare の `federated_credentials`（ベータ）で**鍵なし**で接続する。このバインディングを持つ Worker にはバージョンごとの確認用 URL が発行されず、本体に入れると PR プレビューが失われるため、Worker を分けている。
 - 入力項目と上限は `contactMessage.ts` を画面と Worker の共通定義とする。
 - `TURNSTILE_SITE_KEY` が未設定のビルドではフォームを出さず、メールと電話だけを案内する。
-- 必要な設定: 本体のビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION`、`contact-form` のシークレット `TURNSTILE_SECRET_KEY`、`workers/contact/setup-google.sh` による Google Cloud の設定、Workspace 管理コンソールでの委任（スコープは `gmail.send` のみ）。
+- 必要な設定: 本体の Turnstile サイトキー（公開キー。本番用の既定値は `astro.config.mjs` にあり、ビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION` で上書きできる。プレビューではフォームを出さない）、`contact-form` のシークレット `TURNSTILE_SECRET_KEY`、`workers/contact/setup-google.sh` による Google Cloud の設定、Workspace 管理コンソールでの委任（スコープは `gmail.send` のみ）。
 
 ## 記事 (Content Collection)
 

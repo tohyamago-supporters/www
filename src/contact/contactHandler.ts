@@ -65,6 +65,11 @@ export async function handleContact(
     return reply(503, SEND_FAILED)
   }
 
+  // 大きすぎる本文は読み込む前に断る。長さの申告が無い場合は読み込んだ後に確かめる
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY_LENGTH * 4) {
+    return reply(413, 'お問い合わせ内容が長すぎます。')
+  }
+
   let input: Record<string, unknown>
   try {
     const body = await request.text()

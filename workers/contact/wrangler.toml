@@ -18,13 +18,12 @@ CONTACT_TO = "receive@tohyamago.org"
 CONTACT_FROM = "web@tohyamago.org"
 
 # TURNSTILE_SECRET_KEY は、この Worker のランタイムのシークレットに登録する。
-#
-# Gmail への接続 (鍵なし)。setup-google.sh の実行後に、表示された値で有効にする。
-#
-# [[federated_credentials]]
-# binding = "GMAIL"
-# provider = "gcp"
-# workload_identity_provider = "projects/<番号>/locations/global/workloadIdentityPools/workers/providers/cloudflare"
-# service_account = "contact-form@<プロジェクトID>.iam.gserviceaccount.com"
-# subject = "web@tohyamago.org"
-# scopes = ["https://www.googleapis.com/auth/gmail.send"]
+
+# Gmail への接続 (鍵なし)。値は setup-google.sh が表示したもの (秘密の値ではない)
+[[federated_credentials]]
+binding = "GMAIL"
+provider = "gcp"
+workload_identity_provider = "projects/784689024558/locations/global/workloadIdentityPools/workers/providers/cloudflare"
+service_account = "contact-form@public-501007.iam.gserviceaccount.com"
+subject = "web@tohyamago.org"
+scopes = ["https://www.googleapis.com/auth/gmail.send"]
