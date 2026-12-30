@@ -73,6 +73,7 @@ tohyamago/
 │   │   │   └── archive.astro    # 活動記録アーカイブ (公開年でまとめた索引 + 季節フィルタ)
 │   │   ├── articles.astro      # 定款 (PDF, fullscreen)
 │   │   ├── public_notices.astro# 公告 (URL 固定・変更禁止)
+│   │   ├── contact.astro       # お問い合わせ (フォーム + メール・電話)
 │   │   ├── notation.astro      # 特定商取引法に基づく表記
 │   │   └── 404.astro           # Not Found (noindex)
 │   ├── layouts/
@@ -103,6 +104,7 @@ tohyamago/
 │   │   ├── AccessMap.tsx / AccessMapCard.astro / accessData.ts / googleMaps.ts  # 交通案内の地図と共有データ
 │   │   ├── ComingSoon.astro    # 準備中ページの共通テンプレート
 │   │   └── PdfViewer.tsx       # PDF.js Express ラッパー (React, client:only)
+│   ├── contact/                # 問い合わせフォーム (入力検証 / 画面側の送信 / Worker 側の処理)
 │   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events)
 │   ├── buildEnv.ts             # ビルド時変数を本番/プレビューで出し分ける純粋関数 (astro.config.mjs が利用)
 │   ├── content/
@@ -119,6 +121,7 @@ tohyamago/
 │   └── .well-known/
 │       └── apple-developer-merchantid-domain-association
 ├── e2e/                        # Playwright の実ブラウザ E2E
+├── workers/contact/            # 問い合わせフォーム用 Worker の設定と Google Cloud の設定スクリプト
 ├── wrangler.toml               # Cloudflare Pages 設定 (出力ディレクトリ)
 └── .github/workflows/ci.yml    # 品質チェック CI + フォーク PR のみフルビルド検証 (デプロイは Cloudflare 側)
 ```
@@ -139,6 +142,14 @@ tohyamago/
 - `/news/[slug].astro` は `getCollection('posts')` を新しい順に並べ `getStaticPaths` で全件生成。本文・全写真・`sourceUrl`・前後記事導線・末尾 `NewsCta`（full）・`#タグ` を表示。
 - `/news/archive.astro` は公開年で章立て（`postArchive.ts` の `groupPostsByYear`）＋季節フィルタ。季節判定は `postSeason.ts`（`getSeason`。境界は春 3/1–6/20・夏 6/21–9/15・秋 9/16–12/5・冬 12/6–翌 2 月末）。フィルタの DOM 操作は `newsArchiveFilter.ts`（`applySeasonFilter`）に分離。JS 無効時は全件表示のプログレッシブエンハンスメント。
 - トップ末尾の活動記録ダイジェストには `id="feed"` を残し、旧 `/#feed` ブックマークの着地点として後方互換を保つ（新規リンクは `/news`）。
+
+### お問い合わせ (/contact) の仕組み
+
+- フォームは `POST /api/contact` へ JSON を送る。サイト本体とは**別の Worker `contact-form`**（`workers/contact/wrangler.toml`、処理は `src/contact/`）が受け、Turnstile を検証して、Gmail API で `receive@tohyamago.org`（Google グループ）宛てにメールを送る。**サイト側に内容は保存せず、ログにも個人情報を残さない**。返信先は問い合わせた方のアドレス。
+- Gmail へは Cloudflare の `federated_credentials`（ベータ）で**鍵なし**で接続する。このバインディングを持つ Worker にはバージョンごとの確認用 URL が発行されず、本体に入れると PR プレビューが失われるため、Worker を分けている。
+- 入力項目と上限は `contactMessage.ts` を画面と Worker の共通定義とする。
+- `TURNSTILE_SITE_KEY` が未設定のビルドではフォームを出さず、メールと電話だけを案内する。
+- 必要な設定: 本体の Turnstile サイトキー（公開キー。本番用の既定値は `astro.config.mjs` にあり、ビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION` で上書きできる。プレビューではフォームを出さない）、`contact-form` のシークレット `TURNSTILE_SECRET_KEY`、`workers/contact/setup-google.sh` による Google Cloud の設定、Workspace 管理コンソールでの委任（スコープは `gmail.send` のみ）。
 
 ## 記事 (Content Collection)
 
@@ -219,6 +230,7 @@ note: 国指定重要無形民俗文化財。# 任意
 | `PDFJS_EXPRESS_VIEWER` | PDF.js Express ビューワーライセンスキー                                                                                            |
 | `GA_MEASUREMENT_ID`    | Google Analytics 測定 ID（例: `G-XXXXXXXXXX`）。`BaseLayout.astro` が設定時のみ gtag.js を出力                                     |
 | `GOOGLE_MAPS_API_KEY`  | Maps JavaScript API のブラウザキー。`/access` の `AccessMap.tsx` で使う。未設定なら API キー不要の埋め込み iframe にフォールバック |
+| `TURNSTILE_SITE_KEY`   | `/contact` の迷惑送信対策 (Turnstile) の公開サイトキー。未設定ならフォームを出さない                                               |
 | `PUBLIC_SITE_URL`      | canonical / OGP / 構造化データの基点 URL。未設定なら本番ドメインにフォールバック（出し分けない）                                   |
 
 - いずれも秘匿情報ではない（`GA_MEASUREMENT_ID` は公開の測定 ID、`PDFJS_EXPRESS_VIEWER` はドメイン固定のビューワーキー、`GOOGLE_MAPS_API_KEY` は HTTP リファラ制限で保護する公開のブラウザキー）ため、**シークレットではなく通常の「変数」として扱う**。`GOOGLE_MAPS_API_KEY` は Google Cloud 側で「HTTP リファラ（本番・プレビューのドメイン）」と「Maps JavaScript API」に利用を絞る。

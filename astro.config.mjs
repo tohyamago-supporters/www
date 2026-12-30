@@ -10,7 +10,14 @@ import { resolveBuildEnv } from './src/buildEnv'
 // 出し分ける。単一 Worker のビルド変数に *_PRODUCTION / *_PREVIEW を登録しておき、
 // Cloudflare が注入する WORKERS_CI_BRANCH を見て素の名前へ解決する。設定後は
 // import.meta.env.GA_MEASUREMENT_ID 等が従来どおり読める。詳細は src/buildEnv.ts。
-Object.assign(process.env, resolveBuildEnv(process.env))
+Object.assign(
+  process.env,
+  resolveBuildEnv({
+    // Turnstile のサイトキー (公開キー)。本番ドメインでしか動かないため、プレビューには出さない
+    TURNSTILE_SITE_KEY_PRODUCTION: '0x4AAAAAAHJSELWkHUNJzHJx',
+    ...process.env,
+  }),
+)
 
 // canonical / OGP / 構造化データの絶対 URL の基点。値はビルド変数 PUBLIC_SITE_URL で
 // 上書きでき、未設定時は本番ドメインにフォールバックする。プレビュー・本番とも同じ
