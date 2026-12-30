@@ -35,7 +35,9 @@ describe('buildRawMail', () => {
   it('長い日本語の件名と本文を、行の長さの制限内で欠けずに表す', () => {
     const line = headers.find((h) => h.startsWith('Subject:'))!
     expect(decodeWords(line)).toBe(subject)
-    expect(decode(body.replace(/\r\n/g, ''))).toBe(text.replace('\n', '\r\n'))
+    expect(decode(body.replace(/\r\n/g, ''))).toBe(
+      text.replaceAll('\n', '\r\n'),
+    )
     for (const l of mail.split('\r\n')) expect(l.length).toBeLessThanOrEqual(98)
     for (const [word] of line.matchAll(/=\?\S+\?=/g))
       expect(word.length).toBeLessThanOrEqual(75)
