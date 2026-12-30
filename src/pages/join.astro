@@ -3,6 +3,7 @@ import BaseLayout from '~/layouts/BaseLayout.astro'
 import BlurImage from '~/components/BlurImage.astro'
 import Container from '~/components/Container.astro'
 import SectionHeading from '~/components/SectionHeading.astro'
+import NextSessions from '~/components/NextSessions.astro'
 import Card from '~/components/Card.astro'
 import Button from '~/components/Button.astro'
 import farmImage from '~/assets/farm.jpg'
@@ -69,7 +70,7 @@ const faqs = [
   },
   {
     q: 'どのくらいの時間・頻度ですか？',
-    a: '活動時間は概ね 11:00〜17:00 頃で、一部の時間だけの参加でも構いません。活動実施日は月に 1〜2 回ほど設けており、その中からご都合の良い日にご参加ください。数ヶ月に 1 回の参加でも、長期の参加でも歓迎です。活動実施日は随時更新しています。',
+    a: '活動時間は概ね 11:00〜17:00 頃で、一部の時間だけの参加でも構いません。活動実施日は月に 1〜2 回ほど設けており、その中からご都合の良い日にご参加ください。数ヶ月に 1 回の参加でも、長期の参加でも歓迎です。活動実施日は、決まり次第このページの「次回の活動実施日」に掲載します。',
   },
   {
     q: '費用はかかりますか？',
@@ -155,6 +156,14 @@ const faqs = [
           </Card>
         ))}
       </div>
+    </section>
+
+    <!-- 次回の活動実施日 (応募前に日程を見て、宿や交通を検討できるようにする) -->
+    <section id="next" class="mb-16 scroll-mt-24">
+      <SectionHeading as="h2" align="left" class="mb-6">
+        次回の活動実施日
+      </SectionHeading>
+      <NextSessions limit={5} />
     </section>
 
     <!-- 参加までの流れ -->

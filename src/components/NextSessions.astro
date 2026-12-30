@@ -1,0 +1,79 @@
+---
+/**
+ * NextSessions — 「次回の活動実施日」。sessions コレクションの予定を近い順に並べる。
+ * 予定が無いときは、決まり次第お知らせする旨を表示する。
+ */
+import { getCollection } from 'astro:content'
+import { formatPostDate } from '~/components/postDate'
+import {
+  SESSION_STATUS_LABEL,
+  upcomingSessions,
+} from '~/components/nextSessions'
+
+interface Props {
+  /** 表示する件数の上限 */
+  limit?: number
+  class?: string
+}
+
+const { limit = 3, class: className = '' } = Astro.props
+
+const sessions = upcomingSessions(
+  (await getCollection('sessions')).map((entry) => entry.data),
+  new Date(),
+)
+---
+
+<div data-next-sessions data-limit={limit} class={className}>
+  <ul data-session-list class="grid gap-3" hidden={sessions.length === 0}>
+    {sessions.map((s, i) => (
+      <li
+        data-session-date={s.date.toISOString().slice(0, 10)}
+        hidden={i >= limit}
+        class="rounded-2xl border border-primary/20 bg-surface px-4 py-3"
+      >
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <time
+            datetime={s.date.toISOString().slice(0, 10)}
+            class:list={[
+              'text-lg font-medium text-primary-deep',
+              s.status === 'cancelled' && 'line-through',
+            ]}
+          >
+            {formatPostDate(s.date)}
+          </time>
+          {s.time && <span class="text-body">{s.time}</span>}
+          <span
+            class:list={[
+              'rounded-full px-3 py-0.5 text-xs font-medium',
+              s.status === 'open'
+                ? 'bg-accent-strong text-white'
+                : 'border border-body/40 text-body',
+            ]}
+          >
+            {SESSION_STATUS_LABEL[s.status]}
+          </span>
+        </div>
+        <p class="mt-1 leading-relaxed text-body">{s.title}</p>
+        {s.note && (
+          <p class="mt-1 text-sm leading-relaxed text-body/80">{s.note}</p>
+        )}
+      </li>
+    ))}
+  </ul>
+  <p
+    data-session-empty
+    hidden={sessions.length > 0}
+    class="rounded-2xl border border-primary/20 bg-surface px-4 py-3 leading-relaxed text-body"
+  >
+    次回の活動実施日は、決まり次第ここでお知らせします。
+  </p>
+</div>
+
+<script>
+  import { refreshSessions } from '~/components/nextSessions'
+
+  document
+    .querySelectorAll<HTMLElement>('[data-next-sessions]')
+    .forEach((root) => refreshSessions(root, new Date()))
+</script>

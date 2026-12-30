@@ -84,6 +84,7 @@ tohyamago/
 │   │   ├── SiteLogo.astro      # ブランドマーク (重なる稜線 + 陽光 + コーラルの頂)
 │   │   ├── Seo.astro / siteMeta.ts  # <head> メタ (OGP/canonical/robots) と JSON-LD 組み立て
 │   │   ├── JourneyCards.astro / JourneyIcon.astro  # トップの3導線カード (参加/購入/支える)
+│   │   ├── NextSessions.astro / nextSessions.ts  # 「次回の活動実施日」(トップ・/join・/calendar で共有)
 │   │   ├── homeTasks.ts        # トップ「今月の活動」抽出ロジック (crops から当月作業)
 │   │   ├── FarmCalendar.tsx    # 農作業ガントチャート (React island)
 │   │   ├── ProductCard.astro   # 成果品カード
@@ -106,13 +107,14 @@ tohyamago/
 │   │   ├── ComingSoon.astro    # 準備中ページの共通テンプレート
 │   │   └── PdfViewer.tsx       # PDF.js Express ラッパー (React, client:only)
 │   ├── contact/                # 問い合わせフォーム (入力検証 / 画面側の送信 / Worker 側の処理)
-│   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events)
+│   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events / sessions)
 │   ├── rehypePhotoFigures.ts   # 記事本文の写真をキャプション付き figure に変換 (astro.config.mjs が利用)
 │   ├── buildEnv.ts             # ビルド時変数を本番/プレビューで出し分ける純粋関数 (astro.config.mjs が利用)
 │   ├── content/
 │   │   ├── posts/              # 記事 (Markdown) と添付画像
 │   │   ├── crops/              # 農作業カレンダーの作物・作業データ (YAML)
-│   │   └── events/             # 地域イベントデータ (YAML)
+│   │   ├── events/             # 地域イベントデータ (YAML)
+│   │   └── sessions/           # 当会の活動実施日 (YAML。過ぎた日は自動で隠れる)
 │   ├── assets/                 # Astro が処理する画像・PDF (farm.jpg / mounts.jpg / articles.pdf 等)
 │   ├── types/                  # 型定義の補完 (例: pdfjs-express-viewer.d.ts)
 │   └── styles/global.css       # Tailwind の import・@theme トークン・body スタイル
@@ -207,6 +209,18 @@ note: 国指定重要無形民俗文化財。# 任意
 
 - `FarmCalendar.tsx`（React island, `client:load`）が描画。データは `calendar.astro`（`getCollection('crops'|'events')`）から props で渡す。レイアウトは CSS Grid（36 列）、バーは `grid-column: start / end` でスパン、色は作物の `color`。当月ハイライト・バー展開などのインタラクションを担う。
 - アクセシビリティ: 色だけに依存しない（ラベル・凡例・`aria`）。表形式の意味を保持する。
+
+### 次回の活動実施日 (sessions)
+
+`src/content/sessions/<YYYY-MM-DD>.yaml`（活動日 1 日＝1 ファイル）に置くと、トップ・`/join`・`/calendar` に近い順で表示される（`NextSessions.astro`）。過ぎた日は閲覧時にも自動で隠れ、予定が無ければ「決まり次第お知らせします」と出る（`nextSessions.ts`）。日程は運営者から知らされたものだけを載せ、推測で書かない。
+
+```yaml
+date: 2027-04-10
+time: 11:00〜17:00 # 任意
+title: 下栗芋の植付け
+status: open # open=募集中 / full=満員 / cancelled=中止 (既定 open)
+note: 雨天時は翌日に延期します。 # 任意
+```
 
 ### 活動の影響ページ (/achievements) の方針
 
