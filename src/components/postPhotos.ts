@@ -1,9 +1,9 @@
 /** 本文 (Markdown) に置かれた写真のパスを、出てくる順に返す。 */
 export function inlinePhotoPaths(body: string | undefined): string[] {
   if (!body) return []
-  return [...body.matchAll(/!\[[^\]]*\]\(\s*([^\s)]+)[^)]*\)/g)].map(
-    (match) => match[1],
-  )
+  return [
+    ...body.matchAll(/!\[(?:\\.|[^[\]\\]|\[[^\]]*\])*\]\(\s*([^\s)]+)[^)]*\)/g),
+  ].map((match) => match[1])
 }
 
 /**

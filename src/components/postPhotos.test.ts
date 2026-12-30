@@ -11,6 +11,14 @@ describe('inlinePhotoPaths', () => {
     ).toEqual(['./p/1.jpg', './p/2.jpg'])
   })
 
+  it('代替テキストに角括弧があっても拾う', () => {
+    expect(
+      inlinePhotoPaths(
+        "![畑 [5月18日]](./p/1.jpg '前')\n![畑 \\] 後](./p/2.jpg)",
+      ),
+    ).toEqual(['./p/1.jpg', './p/2.jpg'])
+  })
+
   it('写真が無い・本文が無いなら空', () => {
     expect(inlinePhotoPaths('[リンク](https://example.com)')).toEqual([])
     expect(inlinePhotoPaths(undefined)).toEqual([])
