@@ -1,25 +1,20 @@
 // POST /api/contact の処理。入力検証 → Turnstile 検証 → 当会宛てにメール送信。
-// 問い合わせ内容はどこにも保存せず、ログにも個人情報を残さない。
+// 問い合わせ内容はサイト側に保存せず、ログにも個人情報を残さない。
 import { validateContactMessage } from './contactMessage'
+import { buildRawMail } from './gmailMessage'
 
 const SITEVERIFY_URL =
   'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+const GMAIL_SEND_URL =
+  'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'
 const MAX_BODY_LENGTH = 32_000
 
 export interface ContactEnv {
-  /** Cloudflare Email Service の送信バインディング (wrangler.toml の [[send_email]]) */
-  EMAIL?: {
-    send(message: {
-      from: { email: string; name: string }
-      to: string
-      replyTo: string
-      subject: string
-      text: string
-    }): Promise<unknown>
-  }
-  /** 差出人アドレス (wrangler.toml の [vars]) */
+  /** Gmail API への鍵なし接続 (wrangler.toml の [[federated_credentials]]) */
+  GMAIL?: { fetch(url: string, init: RequestInit): Promise<Response> }
+  /** 送信に使う Workspace アカウント (wrangler.toml の [vars]) */
   CONTACT_FROM?: string
-  /** 通知先アドレス (ランタイムシークレット) */
+  /** 通知先アドレス (wrangler.toml の [vars]) */
   CONTACT_TO?: string
   /** Turnstile のシークレットキー (ランタイムシークレット) */
   TURNSTILE_SECRET_KEY?: string
@@ -64,8 +59,8 @@ export async function handleContact(
     return reply(415, '送信形式が正しくありません。')
   }
 
-  const { EMAIL, CONTACT_FROM, CONTACT_TO, TURNSTILE_SECRET_KEY } = env
-  if (!EMAIL || !CONTACT_FROM || !CONTACT_TO || !TURNSTILE_SECRET_KEY) {
+  const { GMAIL, CONTACT_FROM, CONTACT_TO, TURNSTILE_SECRET_KEY } = env
+  if (!GMAIL || !CONTACT_FROM || !CONTACT_TO || !TURNSTILE_SECRET_KEY) {
     console.error('contact: 送信に必要な設定が不足しています')
     return reply(503, SEND_FAILED)
   }
@@ -109,27 +104,37 @@ export async function handleContact(
 
   const { name, email, topic, message } = result.value
   try {
-    await EMAIL.send({
-      from: { email: CONTACT_FROM, name: '遠山郷応援会 お問い合わせフォーム' },
-      to: CONTACT_TO,
-      // 受信したメールにそのまま返信すれば、問い合わせた方へ届く
-      replyTo: email,
-      subject: `【お問い合わせ】${topic}（${name} 様）`,
-      text: [
-        'ウェブサイトのフォームからお問い合わせがありました。',
-        'このメールに返信すると、お問い合わせの方へ届きます。',
-        '',
-        `お名前: ${name}`,
-        `メールアドレス: ${email}`,
-        `種類: ${topic}`,
-        '',
-        message,
-      ].join('\n'),
+    const response = await GMAIL.fetch(GMAIL_SEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        raw: buildRawMail({
+          fromName: '遠山郷応援会 お問い合わせフォーム',
+          from: CONTACT_FROM,
+          to: CONTACT_TO,
+          // 受信したメールにそのまま返信すれば、問い合わせた方へ届く
+          replyTo: email,
+          subject: `【お問い合わせ】${topic}（${name} 様）`,
+          text: [
+            'ウェブサイトのフォームからお問い合わせがありました。',
+            'このメールに返信すると、お問い合わせの方へ届きます。',
+            '',
+            `お名前: ${name}`,
+            `メールアドレス: ${email}`,
+            `種類: ${topic}`,
+            '',
+            message,
+          ].join('\n'),
+        }),
+      }),
     })
-  } catch (error) {
-    // 宛先などを含みうるメッセージは残さず、エラーコードだけ記録する
-    const code = (error as { code?: unknown } | null)?.code
-    console.error('contact: メール送信に失敗しました', String(code ?? ''))
+    if (!response.ok) {
+      // 応答の本文は宛先などを含みうるため、状態コードだけ記録する
+      console.error('contact: Gmail が送信を拒否しました', response.status)
+      return reply(502, SEND_FAILED)
+    }
+  } catch {
+    console.error('contact: Gmail に接続できませんでした')
     return reply(502, SEND_FAILED)
   }
   return reply(200)

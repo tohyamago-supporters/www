@@ -27,6 +27,7 @@ describe('validateContactMessage', () => {
     ['名前が長すぎる', { name: 'あ'.repeat(CONTACT_LIMITS.name + 1) }],
     ['メールにドメインがない', { email: 'hanako' }],
     ['メールが複数', { email: 'a@example.com,b@example.com' }],
+    ['メールに制御文字や全角がある', { email: 'a\u0000あ@example.com' }],
     ['種類が選択肢にない', { topic: '宣伝' }],
     ['本文が空', { message: '' }],
     ['本文が長すぎる', { message: 'あ'.repeat(CONTACT_LIMITS.message + 1) }],

@@ -1,7 +1,5 @@
 name = "www"
 compatibility_date = "2026-01-01"
-# /api/* だけを処理する Worker。それ以外は [assets] の静的ファイルを配信する
-main = "./src/worker.ts"
 
 # プロダクション環境はカスタムドメインでのみ公開し、workers.dev のルートは無効化する
 workers_dev = false
@@ -14,14 +12,3 @@ command = "npm run build"
 [assets]
 directory = "./dist"
 not_found_handling = "404-page"
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
-
-# 問い合わせフォームの通知メール (Cloudflare Email Service)。
-# 無料プランで送れるのは、ダッシュボードで確認済みの宛先だけ。
-[[send_email]]
-name = "EMAIL"
-
-# 通知先 (CONTACT_TO) と TURNSTILE_SECRET_KEY はランタイムのシークレットに登録する
-[vars]
-CONTACT_FROM = "form@tohyamago.org"

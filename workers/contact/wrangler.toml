@@ -1,0 +1,29 @@
+# 問い合わせフォームの送信を受ける Worker。サイト本体 (../../wrangler.toml) とは別に
+# デプロイする。federated_credentials を使う Worker にはバージョンごとの確認用 URL が
+# 発行されないため、本体に入れると PR のプレビューが見られなくなる。
+name = "contact-form"
+main = "../../src/contact/worker.ts"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+
+# サイト本体のカスタムドメインより先に、このパスだけを受け持つ
+[[routes]]
+pattern = "www.tohyamago.org/api/contact"
+zone_name = "tohyamago.org"
+
+[vars]
+CONTACT_TO = "receive@tohyamago.org"
+
+# TURNSTILE_SECRET_KEY は、この Worker のランタイムのシークレットに登録する。
+#
+# Gmail への接続 (鍵なし)。setup-google.sh の実行後に、表示された値で有効にする。
+# subject と CONTACT_FROM には、送信に使う Workspace アカウントを指定する。
+#
+# [[federated_credentials]]
+# binding = "GMAIL"
+# provider = "gcp"
+# workload_identity_provider = "projects/<番号>/locations/global/workloadIdentityPools/workers/providers/cloudflare"
+# service_account = "contact-form@<プロジェクトID>.iam.gserviceaccount.com"
+# subject = "<送信アカウント>"
+# scopes = ["https://www.googleapis.com/auth/gmail.send"]

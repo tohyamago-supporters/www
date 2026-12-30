@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleContact } from './contactHandler'
-import worker from '../worker'
+import { buildRawMail } from './gmailMessage'
+import worker from './worker'
 
 const body = {
   name: '遠山 花子',
@@ -20,14 +21,14 @@ const post = (data: unknown, type = 'application/json') =>
 const send = vi.fn()
 const siteverify = vi.fn()
 const env = {
-  EMAIL: { send },
+  GMAIL: { fetch: send },
   CONTACT_FROM: 'form@example.org',
   CONTACT_TO: 'to@example.org',
   TURNSTILE_SECRET_KEY: 'secret',
 }
 
 beforeEach(() => {
-  send.mockReset().mockResolvedValue({ messageId: '1' })
+  send.mockReset().mockImplementation(async () => Response.json({ id: '1' }))
   siteverify
     .mockReset()
     .mockImplementation(async () => Response.json({ success: true }))
@@ -50,12 +51,28 @@ describe('handleContact', () => {
       response: 'token',
       remoteip: '192.0.2.1',
     })
-    expect(send).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
+    expect(send).toHaveBeenCalledOnce()
+    const [url, init] = send.mock.calls[0]
+    expect(url).toBe(
+      'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+    )
+    expect(JSON.parse(init.body).raw).toBe(
+      buildRawMail({
+        fromName: '遠山郷応援会 お問い合わせフォーム',
+        from: 'form@example.org',
         to: 'to@example.org',
         replyTo: 'hanako@example.com',
         subject: '【お問い合わせ】活動への参加（遠山 花子 様）',
-        text: expect.stringContaining('持ち物を教えてください。'),
+        text: [
+          'ウェブサイトのフォームからお問い合わせがありました。',
+          'このメールに返信すると、お問い合わせの方へ届きます。',
+          '',
+          'お名前: 遠山 花子',
+          'メールアドレス: hanako@example.com',
+          '種類: 活動への参加',
+          '',
+          '持ち物を教えてください。',
+        ].join('\n'),
       }),
     )
   })
@@ -101,11 +118,11 @@ describe('handleContact', () => {
   })
 
   it('送信や検証の障害を成功と扱わず、個人情報をログに残さない', async () => {
-    send.mockRejectedValue(
-      Object.assign(new Error('hanako@example.com'), {
-        code: 'E_DELIVERY_FAILED',
-      }),
+    send.mockResolvedValue(
+      Response.json({ error: 'hanako@example.com' }, { status: 403 }),
     )
+    expect((await handleContact(post(body), env)).status).toBe(502)
+    send.mockRejectedValue(new Error('hanako@example.com'))
     expect((await handleContact(post(body), env)).status).toBe(502)
     siteverify.mockRejectedValue(new Error('down'))
     expect((await handleContact(post(body), env)).status).toBe(502)
@@ -116,13 +133,7 @@ describe('handleContact', () => {
 })
 
 describe('worker', () => {
-  it('/api/contact 以外は静的ファイルの配信に任せる', async () => {
-    const ASSETS = { fetch: vi.fn(async () => new Response('asset')) }
-    const request = new Request('https://www.tohyamago.org/unknown')
-    const response = await worker.fetch(request, { ...env, ASSETS })
-    expect(await response.text()).toBe('asset')
-    const api = await worker.fetch(post(body), { ...env, ASSETS })
-    expect(await api.json()).toEqual({ ok: true })
-    expect(ASSETS.fetch).toHaveBeenCalledOnce()
+  it('リクエストを問い合わせの処理に渡す', async () => {
+    expect((await worker.fetch(post(body), env)).status).toBe(200)
   })
 })

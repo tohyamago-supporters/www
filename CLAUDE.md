@@ -13,7 +13,7 @@ Cloudflare Pages にデプロイする静的サイト。デプロイは **Cloudf
 
 単一 Worker (`tohyamago`) のまま、本番ブランチ (`main`) のビルドとプレビュー (PR / 非本番ブランチ) のビルドで **ビルド時変数を出し分ける**。Cloudflare ダッシュボードのビルド設定はトリガー単位で本番/プレビューの値を分けにくいため、**両方の値をビルド変数に登録しておき、ビルド時にブランチを見て選ぶ**方式を採る。
 
-- このサイトは Astro の静的生成で、`GA_MEASUREMENT_ID` / `PDFJS_EXPRESS_VIEWER` / `GOOGLE_MAPS_API_KEY` は **ビルド時**に `import.meta.env` 経由で HTML へ焼き込む。ランタイムの `[vars]` は静的 HTML からは読めないため、これらは Cloudflare の **ビルド変数** として設定する。
+- このサイトは Astro の静的生成で、`GA_MEASUREMENT_ID` / `PDFJS_EXPRESS_VIEWER` / `GOOGLE_MAPS_API_KEY` は **ビルド時**に `import.meta.env` 経由で HTML へ焼き込む。ランタイムに Worker スクリプトは無く (assets のみ) `[vars]` は読まれないため、これらは Cloudflare の **ビルド変数** として設定する。
   - Cloudflare には 2 系統あり混同しやすい: **ビルド時変数** = ダッシュボードの **Settings > Build > 「Build variables and secrets」**（`npm run build` の実行環境にのみ注入、ランタイム不可）／**ランタイム変数** = Settings > Variables & Secrets（＝`wrangler.toml` の `[vars]`、デプロイ後の Worker が `env.X` で読む）。本サイトが使うのは前者。
 - **設定方法**: ビルド変数に `GA_MEASUREMENT_ID_PRODUCTION` / `GA_MEASUREMENT_ID_PREVIEW`（および `PDFJS_EXPRESS_VIEWER_PRODUCTION` / `..._PREVIEW`、`GOOGLE_MAPS_API_KEY_PRODUCTION` / `..._PREVIEW`）を登録する。Cloudflare がビルド時に注入する `WORKERS_CI_BRANCH` を見て、`main` なら `_PRODUCTION`、それ以外なら `_PREVIEW` を採用し、素の名前 (`GA_MEASUREMENT_ID` 等) に解決する。**プレビューに値を出したくない変数は `_PREVIEW` を未設定にすれば、その変数は注入されない**（例: プレビューには計測タグが出ない）。
 - 解決ロジックは純粋関数 `src/buildEnv.ts`（`resolveBuildEnv`）に分離し Vitest でテストする。`astro.config.mjs` が読み込み時に `process.env` へ反映するため、`BaseLayout.astro` / `articles.astro` 側は従来どおり `import.meta.env.<NAME>` を読むだけでよい。
@@ -105,7 +105,6 @@ tohyamago/
 │   │   ├── ComingSoon.astro    # 準備中ページの共通テンプレート
 │   │   └── PdfViewer.tsx       # PDF.js Express ラッパー (React, client:only)
 │   ├── contact/                # 問い合わせフォーム (入力検証 / 画面側の送信 / Worker 側の処理)
-│   ├── worker.ts               # Cloudflare Worker のエントリ (/api/contact のみ処理)
 │   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events)
 │   ├── buildEnv.ts             # ビルド時変数を本番/プレビューで出し分ける純粋関数 (astro.config.mjs が利用)
 │   ├── content/
@@ -122,6 +121,7 @@ tohyamago/
 │   └── .well-known/
 │       └── apple-developer-merchantid-domain-association
 ├── e2e/                        # Playwright の実ブラウザ E2E
+├── workers/contact/            # 問い合わせフォーム用 Worker の設定と Google Cloud の設定スクリプト
 ├── wrangler.toml               # Cloudflare Pages 設定 (出力ディレクトリ)
 └── .github/workflows/ci.yml    # 品質チェック CI + フォーク PR のみフルビルド検証 (デプロイは Cloudflare 側)
 ```
@@ -145,10 +145,11 @@ tohyamago/
 
 ### お問い合わせ (/contact) の仕組み
 
-- フォームは `POST /api/contact` へ JSON を送り、`src/worker.ts` → `src/contact/contactHandler.ts` が Turnstile を検証して、Cloudflare Email Service（`[[send_email]]`）で当会宛てにメールを送る。**内容は保存せず、ログにも個人情報を残さない**。返信先は問い合わせた方のアドレス。
+- フォームは `POST /api/contact` へ JSON を送る。サイト本体とは**別の Worker `contact-form`**（`workers/contact/wrangler.toml`、処理は `src/contact/`）が受け、Turnstile を検証して、Gmail API で `receive@tohyamago.org`（Google グループ）宛てにメールを送る。**サイト側に内容は保存せず、ログにも個人情報を残さない**。返信先は問い合わせた方のアドレス。
+- Gmail へは Cloudflare の `federated_credentials`（ベータ）で**鍵なし**で接続する。このバインディングを持つ Worker にはバージョンごとの確認用 URL が発行されず、本体に入れると PR プレビューが失われるため、Worker を分けている。
 - 入力項目と上限は `contactMessage.ts` を画面と Worker の共通定義とする。
 - `TURNSTILE_SITE_KEY` が未設定のビルドではフォームを出さず、メールと電話だけを案内する。
-- 必要な設定: ビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION`、ランタイムのシークレット `TURNSTILE_SECRET_KEY` と `CONTACT_TO`（通知先）。差出人 `CONTACT_FROM` は `wrangler.toml` の `[vars]`。Cloudflare 側では送信ドメインの登録と、通知先アドレスの確認が要る（無料プランは確認済みの宛先にのみ送れる）。
+- 必要な設定: 本体のビルド変数 `TURNSTILE_SITE_KEY_PRODUCTION`、`contact-form` のシークレット `TURNSTILE_SECRET_KEY`、`workers/contact/setup-google.sh` による Google Cloud の設定、Workspace 管理コンソールでの委任（スコープは `gmail.send` のみ）。
 
 ## 記事 (Content Collection)
 

@@ -40,7 +40,11 @@ export function validateContactMessage(
   if (!name) return { ok: false, error: 'お名前を入力してください。' }
   if (name.length > CONTACT_LIMITS.name)
     return { ok: false, error: 'お名前が長すぎます。' }
-  if (email.length > CONTACT_LIMITS.email || !EMAIL_PATTERN.test(email))
+  if (
+    email.length > CONTACT_LIMITS.email ||
+    !/^[\x21-\x7e]+$/.test(email) ||
+    !EMAIL_PATTERN.test(email)
+  )
     return { ok: false, error: 'メールアドレスの形式をご確認ください。' }
   if (!(CONTACT_TOPICS as readonly string[]).includes(topic))
     return { ok: false, error: 'お問い合わせの種類を選択してください。' }
