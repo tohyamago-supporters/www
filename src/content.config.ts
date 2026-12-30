@@ -76,4 +76,17 @@ const events = defineCollection({
     }),
 })
 
-export const collections = { posts, crops, events }
+// 当会の活動実施日。特定の日付を持ち、過ぎた日は画面側で自動的に隠れる。
+const sessions = defineCollection({
+  loader: glob({ pattern: '**/*.yaml', base: './src/content/sessions' }),
+  schema: z.object({
+    date: z.coerce.date(),
+    time: z.string().optional(),
+    title: z.string().trim().min(1),
+    // open=募集中 / full=満員 / cancelled=中止
+    status: z.enum(['open', 'full', 'cancelled']).default('open'),
+    note: z.string().optional(),
+  }),
+})
+
+export const collections = { posts, crops, events, sessions }

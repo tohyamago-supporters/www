@@ -4,6 +4,7 @@ import BaseLayout from '~/layouts/BaseLayout.astro'
 import BlurImage from '~/components/BlurImage.astro'
 import Container from '~/components/Container.astro'
 import SectionHeading from '~/components/SectionHeading.astro'
+import NextSessions from '~/components/NextSessions.astro'
 import Button from '~/components/Button.astro'
 import Card from '~/components/Card.astro'
 import JourneyCards from '~/components/JourneyCards.astro'
@@ -151,6 +152,10 @@ const intensityLabel: Record<Intensity, string> = {
             ほか {moreCount} 件の作業もカレンダーに掲載しています。
           </p>
         )}
+        <SectionHeading as="h3" level="sub" align="left" class="mt-8 mb-3">
+          次回の活動実施日
+        </SectionHeading>
+        <NextSessions limit={2} />
         <div class="mt-6 flex flex-wrap gap-3">
           <Button href="/calendar">農作業カレンダー</Button>
           <Button href="/join" variant="outline">
