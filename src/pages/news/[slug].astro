@@ -98,16 +98,19 @@ const structuredData = [
     </nav>
 
     <article>
-      <time
-        class="block font-mono text-sm font-medium text-accent-strong"
-        datetime={post.data.date.toISOString()}
-      >
-        {formatPostDate(post.data.date)}
-      </time>
+      {/* 濃い緑の地に白抜きで、記事の始まりとタイトルをひと目で分かるようにする。 */}
+      <header class="rounded-2xl bg-primary-deep px-5 py-4 text-left md:px-7 md:py-6">
+        <time
+          class="block font-mono text-sm font-medium text-sunlight-soft"
+          datetime={post.data.date.toISOString()}
+        >
+          {formatPostDate(post.data.date)}
+        </time>
 
-      <h1 class="mt-1 font-serif text-[1.75rem] leading-snug font-medium text-primary-deep md:text-4xl">
-        {post.data.title}
-      </h1>
+        <h1 class="mt-1 font-serif text-[1.625rem] leading-snug font-medium text-white md:text-4xl">
+          {post.data.title}
+        </h1>
+      </header>
 
       <div class="post-body mt-4 text-justify text-[1.0625rem] leading-[1.8] text-body">
         <Content />
@@ -206,10 +209,19 @@ const structuredData = [
     margin-top: 0.75em;
   }
 
-  /* 記事タイトル (緑・大きめ) と見分けやすいよう、本文色で一回り以上小さくする。 */
+  /* 小見出しは左の枠線と淡い地色で示し、緑地に白抜きの記事タイトルと区別する。 */
   .post-body :global(h2) {
     margin-top: 1.75rem;
-    margin-bottom: 0.375rem;
+    margin-bottom: 0.625rem;
+    padding: 0.375rem 0.75rem;
+    border-left: 0.3125rem solid var(--color-accent);
+    border-radius: 0.25rem;
+    background-color: color-mix(
+      in srgb,
+      var(--color-sunlight-soft) 45%,
+      transparent
+    );
+    text-align: left;
     font-family: var(--font-serif);
     font-size: 1.25rem;
     font-weight: 500;
