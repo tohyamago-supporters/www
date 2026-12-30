@@ -262,6 +262,15 @@ npm run test:e2e      # Playwright (実ブラウザ E2E, e2e/ 配下)
   - **E2E (実ブラウザ)**: Playwright (`playwright.config.ts` / `e2e/*.spec.ts`)。jsdom が扱えないレイアウト・重なり順 (z-index/stacking) など、描画を伴う回帰のみを対象とする。CI では `e2e` ジョブで `npx playwright install --with-deps chromium` 後に実行する。
   - **カバレッジ (Codecov)**: `vitest.config.ts` の `coverage` 設定で v8 プロバイダを使い `coverage/lcov.info` を生成。CI の `test` ジョブが `npm run test:coverage` を実行し `codecov/codecov-action` で送信する。トークンは GitHub Secrets の `CODECOV_TOKEN`。Codecov のステータスは `codecov.yml` で非ブロッキング（情報提供）。
 
+## 依存パッケージの更新
+
+通常の更新は Dependabot が週 1 回（土曜の朝）にまとめて PR を作る（`.github/dependabot.yml`）。脆弱性の修正は曜日に関わらず PR になる。
+
+- **確認なしでマージしてよいもの**: Dependabot の PR で、patch / minor の更新だけを含み、必須チェックがすべて通っているもの。
+- **運営者の確認が必要なもの**: メジャー更新、`0.x` の minor 更新、チェックが失敗しているもの、表示や動作の変化があるもの。サイトの表示に関わるパッケージ（`astro` / `@astrojs/*` / `tailwindcss` / `react` / `sharp` / `@pdftron/pdfjs-express-viewer`）の minor 更新は、表示や動作が変わらないと確かめられた場合だけ確認なしでマージする。
+- 必須チェックを通すためにテストを外したり弱めたりしない。
+- `main` はマージキューを使う。GitHub Actions の `GITHUB_TOKEN` では PR をキューに入れられないため、ワークフローによる自動マージは設けていない。
+
 ## 実装上の厳守事項
 
 デザイン・コピーの詳細な指針は [README「デザインシステム」「コピー（文章）の方針」](./README.md) にある。作業時に破ってはならない要点のみ以下に再掲する。
