@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { unified } from '@astrojs/markdown-remark'
 import remarkBreaks from 'remark-breaks'
 import { resolveBuildEnv } from './src/buildEnv'
+import { rehypePhotoFigures } from './src/rehypePhotoFigures'
 
 // ビルド時変数 (GA_MEASUREMENT_ID / PDFJS_EXPRESS_VIEWER) を本番 / プレビューで
 // 出し分ける。単一 Worker のビルド変数に *_PRODUCTION / *_PREVIEW を登録しておき、
@@ -39,7 +40,11 @@ export default defineConfig({
   // Astro 7 で markdown.remarkPlugins は非推奨。@astrojs/markdown-remark の
   // unified() に渡してデフォルトプロセッサを拡張する方式へ移行した。
   markdown: {
-    processor: unified({ remarkPlugins: [remarkBreaks] }),
+    processor: unified({
+      remarkPlugins: [remarkBreaks],
+      // 記事本文の写真をキャプション付きの figure にする。
+      rehypePlugins: [rehypePhotoFigures],
+    }),
   },
   trailingSlash: 'never',
   build: {

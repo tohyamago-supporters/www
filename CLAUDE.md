@@ -92,6 +92,7 @@ tohyamago/
 │   │   ├── Posts.astro         # Content Collection からダイジェストカード一覧を描画 (ctaEvery で NewsCta を挿入)
 │   │   ├── PostCard.astro      # 活動記録一覧のダイジェストカード (抜粋 + サムネイル → /news/[slug])
 │   │   ├── postExcerpt.ts      # 記事本文から一覧用プレーンテキスト抜粋を作る
+│   │   ├── postPhotos.ts       # 本文に置かれた写真の検出 (末尾の写真一覧を出すかの判定)
 │   │   ├── postDate.ts         # 記事日付を「YYYY年M月D日(曜)」へ整形
 │   │   ├── postArchive.ts      # 記事を公開年でグループ化 (/news/archive 用)
 │   │   ├── postSeason.ts       # 記事日付を季節 (春夏秋冬) に分類
@@ -104,6 +105,7 @@ tohyamago/
 │   │   ├── ComingSoon.astro    # 準備中ページの共通テンプレート
 │   │   └── PdfViewer.tsx       # PDF.js Express ラッパー (React, client:only)
 │   ├── content.config.ts       # Content Collection スキーマ (posts / crops / events)
+│   ├── rehypePhotoFigures.ts   # 記事本文の写真をキャプション付き figure に変換 (astro.config.mjs が利用)
 │   ├── buildEnv.ts             # ビルド時変数を本番/プレビューで出し分ける純粋関数 (astro.config.mjs が利用)
 │   ├── content/
 │   │   ├── posts/              # 記事 (Markdown) と添付画像
@@ -147,6 +149,10 @@ tohyamago/
 - スキーマは `src/content.config.ts` の `posts` で定義: `title`（必須, 空文字不可）/ `date` / `tags`（任意, 既定 `[]`）/ `images`（既定 `[]`）/ `sourceUrl`（任意）。
   - `title`: 一覧カード・前後記事導線・個別ページ見出し・`<title>` / SNS 共有の見出しに使う。
   - `tags`: 作物・作業・地名などのキーワード。SNS のハッシュタグ流用も想定し、個別ページ末尾に `#タグ` として表示する。
+- **写真は本文の、関係する文章のすぐ後に置く**（2026-12 からの標準形式）。`![代替テキスト](./<slug>/image-01.jpg 'キャプション')` と書くと、`src/rehypePhotoFigures.ts` がキャプション付きの `<figure>` に変換する。空行を挟まず 2 枚続けると横並びになる（作業の前後など）。
+  - `images` は一覧のサムネイル・OG 画像（先頭の 1 枚）に使うため、これまでどおり全写真を書く。本文に 1 枚でも写真を置いた記事は末尾の写真一覧を出さないので、**全写真を本文に置く**（過不足と代替テキストの有無は `postPhotos.test.ts` が検査する）。本文に写真が無い従来の記事は、末尾にまとめて表示される。
+  - 話題が変わるところには `##` 見出しを置く。短い記事では不要。
+  - 過去記事を書き直すときは、元の本文に無い事実（作業の理由・人数・日付など）を足さない。代替テキストとキャプションは、写真に写っているものと元の本文から分かることだけを書く。
 - Markdown は `remark-breaks` で単一改行も `<br>` 化されるため、Facebook 風の改行スタイルがそのまま再現される。
 - **frontmatter の後方互換は厳守**（`date` / `images` / `sourceUrl` を含む既存記事を壊さない）。
 
