@@ -87,25 +87,24 @@ const structuredData = [
   tags={post.data.tags}
   jsonLd={structuredData}
 >
-  <Container class="py-6 md:py-10">
-    <nav class="mb-4 text-sm">
-      <a
-        href="/news"
-        class="inline-flex items-center gap-1 text-accent-strong before:content-['←'] hover:underline"
-      >
-        近況一覧へ戻る
-      </a>
-    </nav>
-
+  <Container class="pb-6 md:py-10">
     <article>
-      {/* 淡い緑の帯で記事の始まりを示す。狭い画面では Container の余白を打ち消して画面幅いっぱいに敷く。 */}
-      <header class="-mx-4 border-y border-primary/20 bg-primary/10 px-4 py-4 text-left sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border-x md:py-5">
-        <time
-          class="block font-mono text-sm font-medium text-body"
-          datetime={post.data.date.toISOString()}
-        >
-          {formatPostDate(post.data.date)}
-        </time>
+      {/* 淡い緑の帯で記事の始まりを示す。狭い画面では Container の余白を打ち消し、ヘッダーのすぐ下から画面幅いっぱいに敷く。 */}
+      <header class="-mx-4 border-b border-primary/20 bg-primary/10 px-4 py-4 text-left sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:py-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+          <time
+            class="font-mono font-medium text-body"
+            datetime={post.data.date.toISOString()}
+          >
+            {formatPostDate(post.data.date)}
+          </time>
+          <a
+            href="/news"
+            class="inline-flex items-center gap-1 text-primary-deep before:content-['←'] hover:underline"
+          >
+            近況一覧へ戻る
+          </a>
+        </div>
 
         <h1 class="mt-1 font-serif text-[1.625rem] leading-snug font-medium text-primary-deep md:text-3xl">
           {post.data.title}
