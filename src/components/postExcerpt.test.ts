@@ -26,6 +26,13 @@ describe('postExcerpt', () => {
     expect(postExcerpt('![alt](./a.jpg)きれいな景色')).toBe('きれいな景色')
   })
 
+  it('キャプションに括弧がある画像記法も丸ごと取り除く', () => {
+    expect(
+      postExcerpt("前![alt](./a.jpg '5月18日(土)の畑')\n![b](./b.jpg)後"),
+    ).toBe('前 後')
+    expect(postExcerpt("![a](./a.jpg 'It\\'s')後")).toBe('後')
+  })
+
   it('maxLength を超えたら末尾を「…」で省略する', () => {
     expect(postExcerpt('あいうえお', 3)).toBe('あいう…')
   })

@@ -9,6 +9,7 @@ import NewsCta from '~/components/NewsCta.astro'
 import ArrowIcon from '~/components/ArrowIcon.astro'
 import { formatPostDate } from '~/components/postDate'
 import { postExcerpt } from '~/components/postExcerpt'
+import { hasInlinePhotos } from '~/components/postPhotos'
 import {
   SITE_NAME,
   OG_IMAGE_WIDTH,
@@ -37,6 +38,9 @@ export async function getStaticPaths() {
 
 const { post, newer, older } = Astro.props
 const { Content } = await render(post)
+
+// 本文に写真を置いた記事は文章の間で見せる。置いていない従来の記事は末尾に並べる。
+const trailingImages = hasInlinePhotos(post.body) ? [] : post.data.images
 
 // SEO/SNS 用メタ: 本文抜粋を説明文に、先頭画像を OG 画像にする。
 // 構造化データは記事 (BlogPosting) とパンくず (BreadcrumbList) を付与する。
@@ -83,35 +87,55 @@ const structuredData = [
   tags={post.data.tags}
   jsonLd={structuredData}
 >
-  <Container class="py-10 md:py-14">
-    <nav class="mb-6 text-sm">
-      <a
-        href="/news"
-        class="inline-flex items-center gap-1 text-accent-strong before:content-['←'] hover:underline"
-      >
-        近況一覧へ戻る
-      </a>
-    </nav>
-
+  <Container class="pb-6 md:py-10">
     <article>
-      <time
-        class="block font-mono text-sm font-medium text-accent-strong"
-        datetime={post.data.date.toISOString()}
-      >
-        {formatPostDate(post.data.date)}
-      </time>
+      {/* 淡い緑の帯で記事の始まりを示す。狭い画面では Container の余白を打ち消し、ヘッダーのすぐ下から画面幅いっぱいに敷く。 */}
+      <header class="-mx-4 border-b border-primary/20 bg-primary/10 px-4 py-4 text-left sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:py-5">
+        <div class="flex items-center justify-between gap-4">
+          <span class="rounded-full bg-primary-deep px-4 py-1 font-serif text-sm tracking-wide text-white">
+            活動記録
+          </span>
+          {/* 上下の余白は見た目を変えずにタップできる範囲を広げるためのもの。 */}
+          <a
+            href="/news"
+            class="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-medium text-primary-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <svg
+              class="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+            記録一覧へ
+          </a>
+        </div>
 
-      <h1 class="mt-2 font-serif text-2xl leading-snug font-medium text-primary md:text-3xl">
-        {post.data.title}
-      </h1>
+        <h1 class="mt-2 font-serif text-[1.625rem] leading-snug font-medium text-primary-deep md:text-3xl">
+          {post.data.title}
+        </h1>
 
-      <div class="post-body mt-5 text-justify text-lg leading-loose text-body">
+        <time
+          class="mt-1 block font-mono text-sm font-medium text-body"
+          datetime={post.data.date.toISOString()}
+        >
+          {formatPostDate(post.data.date)}
+        </time>
+      </header>
+
+      <div class="post-body mt-4 text-justify text-[1.0625rem] leading-[1.8] text-body">
         <Content />
       </div>
 
-      {post.data.images.length > 0 && (
-        <div class="mt-8 grid gap-4">
-          {post.data.images.map((img) => (
+      {trailingImages.length > 0 && (
+        <div class="mt-5 grid gap-3">
+          {trailingImages.map((img) => (
             <BlurImage
               src={img}
               alt=""
@@ -137,7 +161,7 @@ const structuredData = [
       )}
 
       {post.data.tags.length > 0 && (
-        <ul class="mt-8 flex flex-wrap gap-2" aria-label="タグ">
+        <ul class="mt-6 flex flex-wrap gap-2" aria-label="タグ">
           {post.data.tags.map((tag) => (
             <li class="rounded-full bg-primary/5 px-3 py-1 text-sm text-accent-strong">
               #{tag}
@@ -149,7 +173,7 @@ const structuredData = [
 
     <!-- 前後の記事への導線 (新しい / 古い) -->
     <nav
-      class="mt-12 grid gap-3 border-t border-primary/10 pt-8 sm:grid-cols-2"
+      class="mt-8 grid gap-3 border-t border-primary/10 pt-6 sm:grid-cols-2"
       aria-label="前後の記事"
     >
       {newer ? (
@@ -186,7 +210,7 @@ const structuredData = [
 
     <div class="mt-10 flex flex-wrap justify-center gap-3">
       <Button href="/news" variant="outline">
-        近況一覧
+        活動記録の一覧
       </Button>
       <Button href="/news/archive" variant="outline">
         年・季節でたどる
@@ -199,6 +223,57 @@ const structuredData = [
 
 <style>
   .post-body :global(p + p) {
-    margin-top: 1em;
+    margin-top: 0.75em;
+  }
+
+  /* 小見出しは左の枠線で示し、帯を敷いた記事タイトルより控えめにする。 */
+  .post-body :global(h2) {
+    margin-top: 1.75rem;
+    margin-bottom: 0.625rem;
+    padding-left: 0.75rem;
+    border-left: 0.3125rem solid var(--color-accent);
+    text-align: left;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+
+  /* 本文中の写真 (rehypePhotoFigures.ts が出力)。直前の文章に寄せ、次の文章とは離す。 */
+  .post-body :global(.post-photos) {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* 続けて置いた写真は、スマートフォンでも横に並べて見比べられるようにする。 */
+  .post-body :global(.post-photos-multi) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 縦長の写真が画面を占有しないよう、高さに上限を設けて縦横比のまま縮める。 */
+  .post-body :global(.post-photos img) {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 22rem;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 10%, transparent);
+    border-radius: 0.75rem;
+    filter: saturate(0.9);
+  }
+
+  @media (min-width: 640px) {
+    .post-body :global(.post-photos img) {
+      max-height: 34rem;
+    }
+  }
+
+  .post-body :global(.post-photos figcaption) {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: left;
   }
 </style>

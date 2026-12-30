@@ -86,12 +86,12 @@ const ctaVariants = {
 }
 ---
 
-<header class="sticky top-0 z-40 flex max-h-[100dvh] shrink-0 flex-col border-b border-primary/10 bg-base/95 shadow-sm backdrop-blur">
+<header class="sticky top-0 z-40 flex max-h-[100dvh] shrink-0 flex-col border-b-2 border-primary bg-surface shadow-sm">
   <Container size="wide" class="flex items-center justify-between gap-4 py-3">
     <!-- ロゴ (遠山郷の重なる稜線 + 陽光 + コーラルの頂) -->
     <a
       href="/"
-      class="flex items-center gap-2 whitespace-nowrap font-serif text-lg font-medium text-primary transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="flex items-center gap-2 whitespace-nowrap font-serif text-lg font-medium text-primary-deep transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <SiteLogo class="h-8 w-8 shrink-0" />
       遠山郷応援会
@@ -111,11 +111,13 @@ const ctaVariants = {
               aria-expanded="false"
               data-dropdown-trigger
               class:list={[
-                'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                 g.primary
-                  ? 'font-medium text-accent-strong hover:bg-accent-soft/20'
+                  ? 'text-accent-strong hover:bg-accent-soft/20'
                   : 'text-body hover:text-primary',
-                isGroupActive(g) && !g.primary && 'font-medium text-primary',
+                isGroupActive(g) && !g.primary && 'text-primary-deep',
+                // 色だけに頼らず、現在地の章を下線でも示す
+                isGroupActive(g) && 'underline decoration-2 underline-offset-8',
               ]}
             >
               {g.label}
