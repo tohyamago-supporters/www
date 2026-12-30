@@ -1,24 +1,49 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
+# Dependabot の設定。
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# 通常の更新は週 1 回 (土曜の朝) にまとめ、日曜から始まる定期作業で片付ける。
+# 脆弱性の修正 (security-updates) はこの曜日に関わらず、見つかりしだい PR になる。
+# グループは minor / patch だけを対象にする。メジャー更新はグループに入らず個別の PR になるため、
+# 確認が必要な更新と機械的な更新が混ざらない。マージの基準は CLAUDE.md「依存パッケージの更新」を参照。
 
 version: 2
 updates:
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
-      interval: 'daily'
+      interval: 'weekly'
+      day: 'saturday'
+      time: '06:00'
+      timezone: 'Asia/Tokyo'
+    # 複数に当てはまる場合は先に書いたグループが優先される
     groups:
+      security:
+        applies-to: 'security-updates'
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+      # 表示や動作に関わるもの
       astro:
         patterns:
           - 'astro'
           - '@astrojs/*'
+        update-types: ['minor', 'patch']
       tailwind:
         patterns:
           - 'tailwindcss'
           - '@tailwindcss/*'
+        update-types: ['minor', 'patch']
+      # Lint / テスト / 型定義など、公開するサイトに含まれないもの
+      dev-tools:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
       interval: 'weekly'
+      day: 'saturday'
+      time: '06:00'
+      timezone: 'Asia/Tokyo'
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
