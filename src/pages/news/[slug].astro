@@ -92,7 +92,7 @@ const structuredData = [
       {/* 淡い緑の帯で記事の始まりを示す。狭い画面では Container の余白を打ち消し、ヘッダーのすぐ下から画面幅いっぱいに敷く。 */}
       <header class="-mx-4 border-b border-primary/20 bg-primary/10 px-4 py-4 text-left sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:py-5">
         <div class="flex items-center justify-between gap-4">
-          <span class="rounded-full bg-primary-deep px-3 py-0.5 font-serif text-xs tracking-wide text-white">
+          <span class="rounded-full bg-primary-deep px-4 py-1 font-serif text-sm tracking-wide text-white">
             活動記録
           </span>
           {/* 上下の余白は見た目を変えずにタップできる範囲を広げるためのもの。 */}
@@ -100,7 +100,6 @@ const structuredData = [
             href="/news"
             class="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-medium text-primary-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            一覧へ戻る
             <svg
               class="h-4 w-4 shrink-0"
               viewBox="0 0 24 24"
@@ -114,6 +113,7 @@ const structuredData = [
               <path d="M9 14 4 9l5-5" />
               <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
             </svg>
+            一覧へ戻る
           </a>
         </div>
 
