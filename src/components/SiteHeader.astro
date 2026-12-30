@@ -116,6 +116,8 @@ const ctaVariants = {
                   ? 'text-accent-strong hover:bg-accent-soft/20'
                   : 'text-body hover:text-primary',
                 isGroupActive(g) && !g.primary && 'text-primary-deep',
+                // 色だけに頼らず、現在地の章を下線でも示す
+                isGroupActive(g) && 'underline decoration-2 underline-offset-8',
               ]}
             >
               {g.label}
