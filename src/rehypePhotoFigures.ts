@@ -23,7 +23,7 @@ export interface HastNode {
 // BlurImage.astro の既定品質と揃える。
 const PHOTO_QUALITY = 62
 const SINGLE_SIZES = '(min-width: 768px) 720px, 100vw'
-const MULTI_SIZES = '(min-width: 768px) 360px, (min-width: 640px) 50vw, 100vw'
+const MULTI_SIZES = '(min-width: 768px) 360px, 50vw'
 
 const isPhoto = (node: HastNode) => node.tagName === 'img'
 
