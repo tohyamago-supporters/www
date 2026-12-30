@@ -260,7 +260,7 @@ npm run test:e2e      # Playwright (実ブラウザ E2E, e2e/ 配下)
 - **テスト方針**: リグレッションテストは可能な限りコードを広くカバーする。ブラウザ依存の不具合を修正したときは、その再発防止として実ブラウザテストを追加する。
   - **単体/結合 (jsdom)**: Vitest + Testing Library。React 島や DOM ロジックの「動き」と「スタイリング」を `src/**/*.{test,spec}.{ts,tsx}` に配置。インライン `<script>` のロジックは `*.ts` モジュールへ分離してテスト可能にする（例: `SiteHeader.astro` の挙動は `siteHeaderNav.ts` に分離し `siteHeaderNav.test.ts` で検証）。
   - **E2E (実ブラウザ)**: Playwright (`playwright.config.ts` / `e2e/*.spec.ts`)。jsdom が扱えないレイアウト・重なり順 (z-index/stacking) など、描画を伴う回帰のみを対象とする。CI では `e2e` ジョブで `npx playwright install --with-deps chromium` 後に実行する。
-  - **カバレッジ (Codecov)**: `vitest.config.ts` の `coverage` 設定で v8 プロバイダを使い `coverage/lcov.info` を生成。CI の `coverage` ジョブが `npm run test:coverage` を実行し `codecov/codecov-action` で送信する。トークンは GitHub Secrets の `CODECOV_TOKEN`。Codecov のステータスは `codecov.yml` で非ブロッキング（情報提供）。
+  - **カバレッジ (Codecov)**: `vitest.config.ts` の `coverage` 設定で v8 プロバイダを使い `coverage/lcov.info` を生成。CI の `test` ジョブが `npm run test:coverage` を実行し `codecov/codecov-action` で送信する。トークンは GitHub Secrets の `CODECOV_TOKEN`。Codecov のステータスは `codecov.yml` で非ブロッキング（情報提供）。
 
 ## 実装上の厳守事項
 
