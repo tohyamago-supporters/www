@@ -14,16 +14,17 @@ zone_name = "tohyamago.org"
 
 [vars]
 CONTACT_TO = "receive@tohyamago.org"
+# 送信元の Workspace アカウント。下の subject と同じものを指定する
+CONTACT_FROM = "web@tohyamago.org"
 
 # TURNSTILE_SECRET_KEY は、この Worker のランタイムのシークレットに登録する。
 #
 # Gmail への接続 (鍵なし)。setup-google.sh の実行後に、表示された値で有効にする。
-# subject と CONTACT_FROM には、送信に使う Workspace アカウントを指定する。
 #
 # [[federated_credentials]]
 # binding = "GMAIL"
 # provider = "gcp"
 # workload_identity_provider = "projects/<番号>/locations/global/workloadIdentityPools/workers/providers/cloudflare"
 # service_account = "contact-form@<プロジェクトID>.iam.gserviceaccount.com"
-# subject = "<送信アカウント>"
+# subject = "web@tohyamago.org"
 # scopes = ["https://www.googleapis.com/auth/gmail.send"]
