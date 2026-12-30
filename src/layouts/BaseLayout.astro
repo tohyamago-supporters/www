@@ -54,10 +54,11 @@ const {
 
 const fullTitle = buildTitle(title)
 const metaDescription = normalizeDescription(description ?? DEFAULT_DESCRIPTION)
-const currentPath = Astro.url.pathname
+// ビルド時の pathname は `/purpose.html` 形式なので、公開 URL に揃えて現在地の判定にも使う
+const currentPath = canonicalPath(Astro.url.pathname)
 // canonical / og:url。Astro.site (astro.config の site) を基点に絶対 URL 化する。
 // build.format='file' で付く `.html` を実 URL に合わせて正規化してから絶対化する。
-const canonicalURL = new URL(canonicalPath(currentPath), Astro.site).href
+const canonicalURL = new URL(currentPath, Astro.site).href
 
 // OG/Twitter 画像は 1200x630 (推奨比) を JPEG で生成し絶対 URL 化する。
 // 記事など固有画像が無ければサイト共通のヒーロー画像にフォールバックする。
