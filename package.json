@@ -21,9 +21,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.5",
-    "@astrojs/react": "^7.1.2",
-    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/react": "^7.1.11",
+    "@astrojs/sitemap": "^3.7.8",
     "@pdftron/pdfjs-express-viewer": "^8.7.5",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.7",
